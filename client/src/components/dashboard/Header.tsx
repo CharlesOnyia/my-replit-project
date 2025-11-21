@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
-import html2canvas from 'html2canvas';
+import { toPng } from 'html-to-image';
 import { useToast } from "@/hooks/use-toast";
 
 const Header: React.FC = () => {
@@ -16,50 +16,34 @@ const Header: React.FC = () => {
         // Small delay to allow UI to update
         await new Promise(resolve => setTimeout(resolve, 100));
         
-        const canvas = await html2canvas(element, {
+        const dataUrl = await toPng(element, {
+            cacheBust: true,
             backgroundColor: '#f8fafc',
-            scale: 2,
-            useCORS: true, // Enable CORS for external assets (fonts/images)
-            allowTaint: false, // CRITICAL: Must be false to allow toDataURL() to work
-            logging: false,
-            foreignObjectRendering: false,
-            onclone: (clonedDoc) => {
-                const clonedElement = clonedDoc.getElementById('dashboard-content');
-                if (clonedElement) {
-                    clonedElement.style.transform = 'none';
-                    // Fix for backdrop-blur causing issues
-                    const elementsWithBackdrop = clonedElement.querySelectorAll('[class*="backdrop-blur"]');
-                    elementsWithBackdrop.forEach((el) => {
-                        if (el instanceof HTMLElement) {
-                            el.style.backdropFilter = 'none';
-                            el.style.background = 'rgba(255, 255, 255, 0.95)';
-                        }
-                    });
-                }
+            style: {
+                transform: 'none' // Ensure no transforms interfere
+            },
+            filter: (node) => {
+                // Exclude elements that might cause issues if needed
+                return true; 
             }
         });
         
-        const data = canvas.toDataURL('image/png');
         const link = document.createElement('a');
-
-        if (typeof link.download === 'string') {
-          link.href = data;
-          link.download = 'dashboard-insight.png';
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          toast({
-              title: "Success",
-              description: "Dashboard downloaded successfully!",
-          })
-        } else {
-          window.open(data);
-        }
+        link.download = 'dashboard-insight.png';
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        toast({
+            title: "Success",
+            description: "Dashboard downloaded successfully!",
+        })
       } catch (error) {
           console.error("Export failed:", error);
           toast({
               title: "Error",
-              description: "Failed to download dashboard. See console for details.",
+              description: "Failed to download dashboard. Try again.",
               variant: "destructive"
           })
       } finally {
