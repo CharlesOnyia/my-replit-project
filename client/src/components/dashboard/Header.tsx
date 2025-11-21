@@ -19,23 +19,20 @@ const Header: React.FC = () => {
         const canvas = await html2canvas(element, {
             backgroundColor: '#f8fafc',
             scale: 2,
-            useCORS: true, // Handle cross-origin images/fonts
-            logging: false, // Reduce noise
-            allowTaint: true,
-            foreignObjectRendering: false, // Disable this as it can be unstable
+            useCORS: true, // Enable CORS for external assets (fonts/images)
+            allowTaint: false, // CRITICAL: Must be false to allow toDataURL() to work
+            logging: false,
+            foreignObjectRendering: false,
             onclone: (clonedDoc) => {
-                // Ensure the cloned document has the same computed styles if needed
                 const clonedElement = clonedDoc.getElementById('dashboard-content');
                 if (clonedElement) {
-                    // Reset transforms
-                    clonedElement.style.transform = 'none'; 
-                    
-                    // Remove backdrop-blur filters as they crash html2canvas often
+                    clonedElement.style.transform = 'none';
+                    // Fix for backdrop-blur causing issues
                     const elementsWithBackdrop = clonedElement.querySelectorAll('[class*="backdrop-blur"]');
                     elementsWithBackdrop.forEach((el) => {
                         if (el instanceof HTMLElement) {
                             el.style.backdropFilter = 'none';
-                            el.style.background = 'rgba(255, 255, 255, 0.9)'; // Fallback solid color
+                            el.style.background = 'rgba(255, 255, 255, 0.95)';
                         }
                     });
                 }
