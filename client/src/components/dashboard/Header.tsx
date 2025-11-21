@@ -20,13 +20,24 @@ const Header: React.FC = () => {
             backgroundColor: '#f8fafc',
             scale: 2,
             useCORS: true, // Handle cross-origin images/fonts
-            logging: true, // Help debug issues
+            logging: false, // Reduce noise
+            allowTaint: true,
+            foreignObjectRendering: false, // Disable this as it can be unstable
             onclone: (clonedDoc) => {
                 // Ensure the cloned document has the same computed styles if needed
-                // This callback is useful for modifying the cloned DOM before rendering
                 const clonedElement = clonedDoc.getElementById('dashboard-content');
                 if (clonedElement) {
-                    clonedElement.style.transform = 'none'; // Reset transforms that might interfere
+                    // Reset transforms
+                    clonedElement.style.transform = 'none'; 
+                    
+                    // Remove backdrop-blur filters as they crash html2canvas often
+                    const elementsWithBackdrop = clonedElement.querySelectorAll('[class*="backdrop-blur"]');
+                    elementsWithBackdrop.forEach((el) => {
+                        if (el instanceof HTMLElement) {
+                            el.style.backdropFilter = 'none';
+                            el.style.background = 'rgba(255, 255, 255, 0.9)'; // Fallback solid color
+                        }
+                    });
                 }
             }
         });
