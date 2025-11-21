@@ -1,20 +1,36 @@
-import React from 'react';
-import { Download } from 'lucide-react';
+import React, { useState } from 'react';
+import { Download, Loader2 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import html2canvas from 'html2canvas';
 import { useToast } from "@/hooks/use-toast";
 
 const Header: React.FC = () => {
   const { toast } = useToast();
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const handleDownload = async () => {
     const element = document.getElementById('dashboard-content');
     if (element) {
+      setIsDownloading(true);
       try {
+        // Small delay to allow UI to update
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
         const canvas = await html2canvas(element, {
-            backgroundColor: '#f8fafc', // Ensure background color is captured
-            scale: 2, // Higher resolution
+            backgroundColor: '#f8fafc',
+            scale: 2,
+            useCORS: true, // Handle cross-origin images/fonts
+            logging: true, // Help debug issues
+            onclone: (clonedDoc) => {
+                // Ensure the cloned document has the same computed styles if needed
+                // This callback is useful for modifying the cloned DOM before rendering
+                const clonedElement = clonedDoc.getElementById('dashboard-content');
+                if (clonedElement) {
+                    clonedElement.style.transform = 'none'; // Reset transforms that might interfere
+                }
+            }
         });
+        
         const data = canvas.toDataURL('image/png');
         const link = document.createElement('a');
 
@@ -32,11 +48,14 @@ const Header: React.FC = () => {
           window.open(data);
         }
       } catch (error) {
+          console.error("Export failed:", error);
           toast({
               title: "Error",
-              description: "Failed to download dashboard.",
+              description: "Failed to download dashboard. See console for details.",
               variant: "destructive"
           })
+      } finally {
+          setIsDownloading(false);
       }
     }
   };
@@ -47,9 +66,19 @@ const Header: React.FC = () => {
         <h1 className="text-3xl font-bold tracking-tight text-gray-900">Customer Insights</h1>
         <p className="text-muted-foreground mt-1">Real-time analysis of product feedback and pain points.</p>
       </div>
-      <Button onClick={handleDownload} variant="outline" className="shadow-sm hover:bg-gray-50" data-testid="button-download">
-        <Download className="w-4 h-4 mr-2" />
-        Export Dashboard
+      <Button 
+        onClick={handleDownload} 
+        variant="outline" 
+        className="shadow-sm hover:bg-gray-50" 
+        data-testid="button-download"
+        disabled={isDownloading}
+      >
+        {isDownloading ? (
+            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+        ) : (
+            <Download className="w-4 h-4 mr-2" />
+        )}
+        {isDownloading ? 'Exporting...' : 'Export Dashboard'}
       </Button>
     </div>
   );
